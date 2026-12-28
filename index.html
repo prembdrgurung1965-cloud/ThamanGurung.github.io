@@ -5,7 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <meta content="#07172f" name="theme-color"/>
-<title>Thaman Gurung | Personal Website</title>
+<meta name="application-name" content="Thaman Gurung"/>
+<title>Thaman Gurung</title>
 <style>
 :root{--bg:#07172f;--panel:#0d2342;--blue:#4ea5ff;--ice:#dceeff;--muted:#9db5d2;--white:#f7fbff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--white);background:radial-gradient(ellipse at 15% 10%,#174b7c 0,transparent 34%),radial-gradient(ellipse at 85% 80%,#122e58 0,transparent 38%),linear-gradient(135deg,#050d1d,#0a1c38 55%,#07172f);overflow-x:hidden}
@@ -32,10 +33,10 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.24;ba
 <main class="wrap">
 <div class="topline"><span><i class="dot"></i>Personal space</span><span>Nepal</span></div>
 <nav aria-label="About Thaman" class="tabs" role="tablist">
-<button aria-controls="intro" aria-selected="true" class="tab" id="tab-intro" role="tab">01  My introduction</button>
-<button aria-controls="family" aria-selected="false" class="tab" id="tab-family" role="tab">02  My family</button>
-<button aria-controls="hobbies" aria-selected="false" class="tab" id="tab-hobbies" role="tab">03  My hobbies</button>
-<button aria-controls="more" aria-selected="false" class="tab" id="tab-more" role="tab">04  More</button>
+<button aria-controls="intro" aria-selected="true" class="tab" id="tab-intro" role="tab" type="button">01  My introduction</button>
+<button aria-controls="family" aria-selected="false" class="tab" id="tab-family" role="tab" type="button">02  My family</button>
+<button aria-controls="hobbies" aria-selected="false" class="tab" id="tab-hobbies" role="tab" type="button">03  My hobbies</button>
+<button aria-controls="more" aria-selected="false" class="tab" id="tab-more" role="tab" type="button">04  My views</button>
 </nav>
 <header class="hero hero-redesign">
 <div class="hero-copy">
@@ -95,33 +96,42 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.24;ba
 <script>
 (function () {
   function initTabs() {
-    const tabs = Array.from(document.querySelectorAll('.tabs [role="tab"]'));
+    const nav = document.querySelector('.tabs');
+    if (!nav) return;
+
+    const tabs = Array.from(nav.querySelectorAll('[role="tab"]'));
     const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
     if (!tabs.length || !panels.length) return;
 
     function activate(tab, moveFocus) {
       const targetId = tab.getAttribute('aria-controls');
+
       tabs.forEach((item) => {
         const selected = item === tab;
-        item.setAttribute('aria-selected', selected ? 'true' : 'false');
+        item.setAttribute('aria-selected', String(selected));
         item.tabIndex = selected ? 0 : -1;
       });
+
       panels.forEach((panel) => {
         const selected = panel.id === targetId;
         panel.hidden = !selected;
         panel.classList.toggle('active', selected);
       });
+
       if (moveFocus) tab.focus();
     }
 
+    nav.addEventListener('click', (event) => {
+      const tab = event.target.closest('[role="tab"]');
+      if (tab && nav.contains(tab)) activate(tab, false);
+    });
+
     tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => activate(tab, false));
       tab.addEventListener('keydown', (event) => {
         if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
           event.preventDefault();
           const direction = event.key === 'ArrowRight' ? 1 : -1;
-          const next = (index + direction + tabs.length) % tabs.length;
-          activate(tabs[next], true);
+          activate(tabs[(index + direction + tabs.length) % tabs.length], true);
         }
       });
     });
@@ -130,32 +140,45 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.24;ba
     activate(initial, false);
   }
 
-
-  const lightbox = document.getElementById('view-lightbox');
-  const lightboxImage = lightbox && lightbox.querySelector('img');
-  document.querySelectorAll('.view-open').forEach((button) => {
-    button.addEventListener('click', () => {
-      lightboxImage.src = button.dataset.full;
-      lightbox.classList.add('open');
-      lightbox.setAttribute('aria-hidden', 'false');
-    });
-  });
-  function closeLightbox(){
+  function initGallery() {
+    const lightbox = document.getElementById('view-lightbox');
     if (!lightbox) return;
-    lightbox.classList.remove('open');
-    lightbox.setAttribute('aria-hidden', 'true');
-    lightboxImage.removeAttribute('src');
+    const lightboxImage = lightbox.querySelector('img');
+    const closeButton = lightbox.querySelector('.lightbox-close');
+    if (!lightboxImage || !closeButton) return;
+
+    document.querySelectorAll('.view-open').forEach((button) => {
+      button.addEventListener('click', () => {
+        lightboxImage.src = button.dataset.full || button.querySelector('img')?.src || '';
+        lightbox.classList.add('open');
+        lightbox.setAttribute('aria-hidden', 'false');
+      });
+    });
+
+    function closeLightbox() {
+      lightbox.classList.remove('open');
+      lightbox.setAttribute('aria-hidden', 'true');
+      lightboxImage.removeAttribute('src');
+    }
+
+    closeButton.addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (event) => {
+      if (event.target === lightbox) closeLightbox();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeLightbox();
+    });
   }
-  if (lightbox) {
-    lightbox.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
-    lightbox.addEventListener('click', (event) => { if (event.target === lightbox) closeLightbox(); });
-    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeLightbox(); });
+
+  function init() {
+    initTabs();
+    initGallery();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initTabs, { once: true });
+    document.addEventListener('DOMContentLoaded', init, { once: true });
   } else {
-    initTabs();
+    init();
   }
 })();
 </script>
